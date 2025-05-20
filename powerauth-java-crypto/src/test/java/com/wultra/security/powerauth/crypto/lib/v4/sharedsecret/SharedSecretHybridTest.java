@@ -37,9 +37,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.security.PrivateKey;
 import java.security.Security;
-import java.util.Base64;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -100,13 +98,35 @@ public class SharedSecretHybridTest {
         PrivateKey ecClientPrivateKey = KEY_CONVERTOR_EC.convertBytesToPrivateKey(EcCurve.P384, Base64.getDecoder().decode(vector.get("ecClientPrivateKey")));
         PrivateKey pqcClientPrivateKey = KEY_CONVERTOR_PQC.convertBytesToPrivateKey(Base64.getDecoder().decode(vector.get("pqcClientPrivateKey")));
         SharedSecretClientContextHybrid clientContext = new SharedSecretClientContextHybrid(ecClientPrivateKey, pqcClientPrivateKey);
-        SharedSecretResponseHybrid response = new SharedSecretResponseHybrid(vector.get("ecServerPublicKey"), vector.get("pqcEncapsulation"));
+        SharedSecretResponseHybrid response = new SharedSecretResponseHybrid(vector.get("ecServerPublicKey"), vector.get("pqcCiphertext"));
         SecretKey sharedSecret = sharedSecretHybrid.computeSharedSecret(
                 clientContext,
                 response
         );
         assertNotNull(sharedSecret);
         assertEquals(Base64.getEncoder().encodeToString(sharedSecret.getEncoded()), vector.get("sharedSecret"));
+    }
+
+    @Test
+    public void generateTestVectors() throws Exception {
+        final List<Map<String, String>> vectors = new ArrayList<>();
+        for (int i = 0; i < 100; i++) {
+            SharedSecretHybrid sharedSecretHybrid = new SharedSecretHybrid();
+            RequestCryptogram request = sharedSecretHybrid.generateRequestCryptogram();
+            SharedSecretRequestHybrid clientRequest = (SharedSecretRequestHybrid) request.getSharedSecretRequest();
+            SharedSecretClientContextHybrid clientContext = (SharedSecretClientContextHybrid) request.getSharedSecretClientContext();
+            ResponseCryptogram serverResponse = sharedSecretHybrid.generateResponseCryptogram(clientRequest);
+            Map<String, String> vector = new LinkedHashMap<>();
+            vector.put("ecClientPrivateKey", Base64.getEncoder().encodeToString(KEY_CONVERTOR_EC.convertPrivateKeyToBytes(clientContext.getEcPrivateKey())));
+            vector.put("pqcClientPrivateKey", Base64.getEncoder().encodeToString(KEY_CONVERTOR_PQC.convertPrivateKeyToBytes(clientContext.getPqcKemDecapsulationKey())));
+            vector.put("ecServerPublicKey", ((SharedSecretResponseHybrid) serverResponse.getSharedSecretResponse()).getEcServerPublicKey());
+            vector.put("pqcCiphertext", ((SharedSecretResponseHybrid) serverResponse.getSharedSecretResponse()).getPqcCiphertext());
+            vector.put("sharedSecret", Base64.getEncoder().encodeToString(serverResponse.getSecretKey().getEncoded()));
+            vectors.add(vector);
+        }
+
+        Map<String, Object> root = Map.of("ecdhe_mlkem_test_vectors", vectors);
+        System.out.println(MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(root));
     }
 
 }
