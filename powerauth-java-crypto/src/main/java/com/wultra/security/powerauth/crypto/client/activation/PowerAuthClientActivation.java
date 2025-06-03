@@ -38,7 +38,15 @@ import java.util.Arrays;
 
 /**
  * Class implementing a cryptography used on the client side in order
- * to complete the PowerAuth Client activation.
+ * to complete the PowerAuth Client activation (V3).
+ *
+ * <p><b>PowerAuth protocol versions:</b>
+ * <ul>
+ *     <li>3.0</li>
+ *     <li>3.1</li>
+ *     <li>3.2</li>
+ *     <li>3.3</li>
+ * </ul>
  *
  * @author Petr Dvorak, petr@wultra.com
  * @author Roman Strobl, roman.strobl@wultra.com
@@ -47,11 +55,6 @@ public class PowerAuthClientActivation {
 
     private static final SignatureUtils SIGNATURE_UTILS = new SignatureUtils();
     private static final KeyGenerator KEY_GENERATOR = new KeyGenerator();
-
-    /**
-     * Custom bytes for MAC for counter data.
-     */
-    private static final byte[] KMAC_STATUS_CUSTOM_BYTES = CustomString.PA4MAC_STATUS.value().getBytes(StandardCharsets.UTF_8);
 
     /**
      * Generate a device related activation key pair.
@@ -181,7 +184,6 @@ public class PowerAuthClientActivation {
      *     <li>3.1</li>
      *     <li>3.2</li>
      *     <li>3.3</li>
-     *     <li>4.0</li>
      * </ul>
      *
      * @param statusBlob Activation status blob.
@@ -194,7 +196,7 @@ public class PowerAuthClientActivation {
 
         // check if the prefix is OK
         int prefix = buffer.getInt(0);
-        statusInfo.setValid(prefix == ActivationStatusBlobInfo.ACTIVATION_STATUS_MAGIC_VALUE_V3 || prefix == ActivationStatusBlobInfo.ACTIVATION_STATUS_MAGIC_VALUE_V4);
+        statusInfo.setValid(prefix == ActivationStatusBlobInfo.ACTIVATION_STATUS_MAGIC_VALUE_V3);
 
         // fetch the activation status byte
         statusInfo.setActivationStatus(buffer.get(4));
@@ -228,28 +230,6 @@ public class PowerAuthClientActivation {
     }
 
     /**
-     * Verify MAC for activation status.
-     *
-     * <p><b>PowerAuth protocol versions:</b>
-     * <ul>
-     *     <li>4.0</li>
-     * </ul>
-     *
-     * @param statusData Activation status data.
-     * @param expectedStatusMac Expected status MAC.
-     * @param keyCtrStatusMac Key for calculating MAC for activation data.
-     * @param protocolVersion Protocol version.
-     * @return Activation status MAC.
-     * @throws GenericCryptoException In case of a cryptography error.
-     */
-    public boolean verifyStatusMac(byte[] statusData, byte[] expectedStatusMac, SecretKey keyCtrStatusMac, ProtocolVersion protocolVersion) throws GenericCryptoException {
-        if (protocolVersion.getMajorVersion() < 4) {
-            throw new GenericCryptoException("Unsupported protocol version: " + protocolVersion);
-        }
-        return SideChannelUtils.constantTimeAreEqual(expectedStatusMac, Kmac.kmac256(keyCtrStatusMac, statusData, KMAC_STATUS_CUSTOM_BYTES));
-    }
-
-    /**
      * Verify whether client's value of hash based counter is equal to the value received from the server. The value
      * received from the server is already hashed, so the function has to calculate hash from the client's counter
      * and then compare both values.
@@ -273,6 +253,9 @@ public class PowerAuthClientActivation {
      */
     public boolean verifyHashForHashBasedCounter(byte[] receivedCtrDataHash, byte[] expectedCtrData, SecretKey transportKey, ProtocolVersion protocolVersion)
             throws CryptoProviderException, InvalidKeyException, GenericCryptoException {
+        if (protocolVersion.getMajorVersion() != 3) {
+            throw new GenericCryptoException("Unsupported protocol version: " + protocolVersion);
+        }
         return new HashBasedCounterUtils().verifyHashForHashBasedCounter(receivedCtrDataHash, expectedCtrData, transportKey, protocolVersion);
     }
 

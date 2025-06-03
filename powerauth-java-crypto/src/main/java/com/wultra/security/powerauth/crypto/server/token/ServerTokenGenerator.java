@@ -21,7 +21,15 @@ import com.wultra.security.powerauth.crypto.lib.model.exception.GenericCryptoExc
 import com.wultra.security.powerauth.crypto.lib.util.TokenUtils;
 
 /**
- * Server side class used for generating new tokens.
+ * Server side class used for generating new tokens (V3).
+ *
+ * <p><b>PowerAuth protocol versions:</b>
+ * <ul>
+ *     <li>3.0</li>
+ *     <li>3.1</li>
+ *     <li>3.2</li>
+ *     <li>3.3</li>
+ * </ul>
  *
  * @author Petr Dvorak, petr@wultra.com
  * @author Roman Strobl, roman.strobl@wultra.com
@@ -49,7 +57,6 @@ public class ServerTokenGenerator {
         final byte[] tokenSecret;
         switch (version) {
             case "3.0", "3.1", "3.2", "3.3" -> tokenSecret = tokenUtils.generateTokenSecret(16);
-            case "4.0" -> tokenSecret = tokenUtils.generateTokenSecret(32);
             default -> throw new GenericCryptoException("Unsupported protocol version: " + version);
         }
         return tokenSecret;

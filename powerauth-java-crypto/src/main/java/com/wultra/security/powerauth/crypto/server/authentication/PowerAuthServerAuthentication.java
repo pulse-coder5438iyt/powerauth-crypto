@@ -26,7 +26,7 @@ import java.util.List;
 
 /**
  * Class implementing processes PowerAuth Server uses to compute and validate
- * authentication codes.
+ * authentication codes (V3).
  *
  * <p><b>PowerAuth protocol versions:</b>
  * <ul>
@@ -36,12 +36,8 @@ import java.util.List;
  *     <li>3.3</li>
  * </ul>
  *
- * @deprecated For version 3.x, use the {@link com.wultra.security.powerauth.crypto.lib.util.AuthenticationCodeLegacyUtils} directly. For version 4.0 or higher, use the {@link com.wultra.security.powerauth.crypto.lib.util.AuthenticationCodeUtils} directly.
- *
- * @author Petr Dvorak
- *
+ * @author Petr Dvorak, petr@wultra.com
  */
-@Deprecated
 public class PowerAuthServerAuthentication {
 
     private final AuthenticationCodeLegacyUtils authenticationCodeUtils = new AuthenticationCodeLegacyUtils();
@@ -67,8 +63,8 @@ public class PowerAuthServerAuthentication {
      * @throws GenericCryptoException In case authentication code computation fails.
      * @throws CryptoProviderException In case cryptography provider is incorrectly initialized.
      */
-    public boolean verifyAuthenticationForData(byte[] data, String authenticationCode, List<SecretKey> factorKeys, byte[] ctrData, AuthenticationCodeConfiguration authenticationCodeConfiguration) throws GenericCryptoException, CryptoProviderException {
-        return authenticationCodeUtils.validatePowerAuthCode(data, authenticationCode, factorKeys, ctrData, authenticationCodeConfiguration);
+    public boolean validateAuthCode(byte[] data, String authenticationCode, List<SecretKey> factorKeys, byte[] ctrData, AuthenticationCodeConfiguration authenticationCodeConfiguration) throws GenericCryptoException, CryptoProviderException {
+        return authenticationCodeUtils.validateAuthCode(data, authenticationCode, factorKeys, ctrData, authenticationCodeConfiguration);
     }
 
 }

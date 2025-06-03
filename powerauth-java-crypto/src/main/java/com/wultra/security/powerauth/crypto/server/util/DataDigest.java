@@ -16,12 +16,11 @@
  */
 package com.wultra.security.powerauth.crypto.server.util;
 
+import com.wultra.security.powerauth.crypto.lib.enums.ProtocolVersion;
 import com.wultra.security.powerauth.crypto.lib.generator.KeyGenerator;
 import com.wultra.security.powerauth.crypto.lib.model.exception.CryptoProviderException;
 import com.wultra.security.powerauth.crypto.lib.model.exception.GenericCryptoException;
 import com.wultra.security.powerauth.crypto.lib.util.HMACHashUtilities;
-import com.wultra.security.powerauth.crypto.lib.v4.kdf.CustomString;
-import com.wultra.security.powerauth.crypto.lib.v4.kdf.Kmac;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,13 +29,19 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
- * This is a helper class that provides utility methods for computing various data digests.
+ * This is a helper class that provides utility methods for computing various data digests (V3).
+ *
+ * <p><b>PowerAuth protocol versions:</b>
+ * <ul>
+ *     <li>3.0</li>
+ *     <li>3.1</li>
+ *     <li>3.2</li>
+ *     <li>3.3</li>
+ * </ul>
  *
  * @author Petr Dvorak, petr@wultra.com
  */
 public class DataDigest {
-
-    private static final byte[] KMAC_DATA_DIGEST_CUSTOM_BYTES = CustomString.PA4DIGEST_DATA.value().getBytes(StandardCharsets.UTF_8);
 
     private static final Logger logger = LoggerFactory.getLogger(DataDigest.class);
 
@@ -149,9 +154,12 @@ public class DataDigest {
     }
 
     private byte[] generateDigest(String version, byte[] operationData, byte[] key) throws GenericCryptoException, CryptoProviderException {
+        final ProtocolVersion protocolVersion = ProtocolVersion.fromValue(version);
+        if (protocolVersion.getMajorVersion() != 3) {
+            throw new GenericCryptoException("Unsupported protocol version: " + protocolVersion);
+        }
         return switch (version) {
             case "3.0", "3.1", "3.2", "3.3" -> hmac.hash(key, operationData);
-            case "4.0" -> Kmac.kmac256(key, operationData, KMAC_DATA_DIGEST_CUSTOM_BYTES);
             default -> throw new GenericCryptoException("Unsupported protocol version: " + version);
         };
     }
